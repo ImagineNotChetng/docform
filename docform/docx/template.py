@@ -28,6 +28,7 @@ import re
 import warnings
 import binascii
 import os
+import tempfile
 import zipfile
 
 if TYPE_CHECKING:
@@ -1324,43 +1325,45 @@ class DocxTemplate(object):
         self.pics_to_resize = {}
 
     def post_processing(self, docx_file):
-        if self.crc_to_new_media or self.crc_to_new_embedded or self.zipname_to_replace:
+        if not (
+            self.crc_to_new_media or self.crc_to_new_embedded or self.zipname_to_replace
+        ):
+            return
 
-            if hasattr(docx_file, "read"):
-                tmp_file = io.BytesIO()
-                DocxTemplate(docx_file).save(tmp_file)
-                tmp_file.seek(0)
-                docx_file.seek(0)
-                docx_file.truncate()
-                docx_file.seek(0)
+        if hasattr(docx_file, "read"):
+            tmp_file = io.BytesIO()
+            DocxTemplate(docx_file).save(tmp_file)
+            tmp_file.seek(0)
+            docx_file.seek(0)
+            docx_file.truncate()
+            self._replace_zip_entries(tmp_file, docx_file)
+            docx_file.seek(0)
+        else:
+            parent = os.path.dirname(docx_file)
+            with tempfile.TemporaryDirectory(dir=parent) as directory:
+                output = os.path.join(directory, "output.docx")
+                self._replace_zip_entries(docx_file, output)
+                os.replace(output, docx_file)
 
-            else:
-                tmp_file = "%s_docform_before_replace_medias" % docx_file
-                os.rename(docx_file, tmp_file)
-
-            with zipfile.ZipFile(tmp_file) as zin:
-                with zipfile.ZipFile(docx_file, "w") as zout:
-                    for item in zin.infolist():
-                        buf = zin.read(item.filename)
-                        if item.filename in self.zipname_to_replace:
-                            zout.writestr(item, self.zipname_to_replace[item.filename])
-                        elif (
-                            item.filename.startswith("word/media/")
-                            and item.CRC in self.crc_to_new_media
-                        ):
-                            zout.writestr(item, self.crc_to_new_media[item.CRC])
-                        elif (
-                            item.filename.startswith("word/embeddings/")
-                            and item.CRC in self.crc_to_new_embedded
-                        ):
-                            zout.writestr(item, self.crc_to_new_embedded[item.CRC])
-                        else:
-                            zout.writestr(item, buf)
-
-            if not hasattr(tmp_file, "read"):
-                os.remove(tmp_file)
-            if hasattr(docx_file, "read"):
-                docx_file.seek(0)
+    def _replace_zip_entries(self, source, destination):
+        with zipfile.ZipFile(source) as zin:
+            with zipfile.ZipFile(destination, "w") as zout:
+                for item in zin.infolist():
+                    buf = zin.read(item.filename)
+                    if item.filename in self.zipname_to_replace:
+                        zout.writestr(item, self.zipname_to_replace[item.filename])
+                    elif (
+                        item.filename.startswith("word/media/")
+                        and item.CRC in self.crc_to_new_media
+                    ):
+                        zout.writestr(item, self.crc_to_new_media[item.CRC])
+                    elif (
+                        item.filename.startswith("word/embeddings/")
+                        and item.CRC in self.crc_to_new_embedded
+                    ):
+                        zout.writestr(item, self.crc_to_new_embedded[item.CRC])
+                    else:
+                        zout.writestr(item, buf)
 
     def pre_processing(self):
 
