@@ -762,33 +762,35 @@ class DocxTemplate(object):
         marks = list(root.iter(start, end))
         claimed = set()
 
-        def end_of(mark):
-            # first unclaimed end with the same id after this start
-            mark_id = mark.get("{%s}id" % w)
-            for other in marks[marks.index(mark) + 1:]:
+        def end_of(index):
+            # First unclaimed end with the same id after this start.
+            mark_id = marks[index].get("{%s}id" % w)
+            for pos in range(index + 1, len(marks)):
+                other = marks[pos]
                 if other.tag == end and other.get("{%s}id" % w) == mark_id:
                     if id(other) not in claimed:
                         return other
             return None
 
         by_name = {}
-        for mark in marks:
+        for index, mark in enumerate(marks):
             if mark.tag == start:
-                by_name.setdefault(mark.get("{%s}name" % w), []).append(mark)
+                by_name.setdefault(mark.get("{%s}name" % w), []).append(index)
         for group in by_name.values():
             if len(group) < 2:
                 continue
-            keeper = next((m for m in group if end_of(m) is not None), group[0])
+            keeper = next((i for i in group if end_of(i) is not None), group[0])
             keeper_end = end_of(keeper)
             if keeper_end is not None:
                 claimed.add(id(keeper_end))
-            for mark in group:
-                if mark is keeper:
+            for index in group:
+                if index == keeper:
                     continue
-                mark_end = end_of(mark)
+                mark_end = end_of(index)
                 if mark_end is not None:
                     claimed.add(id(mark_end))
                     mark_end.getparent().remove(mark_end)
+                mark = marks[index]
                 mark.getparent().remove(mark)
 
     def get_part_xml(self, part):

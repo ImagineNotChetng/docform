@@ -628,6 +628,26 @@ def test_bookmark_in_a_loop_is_kept_once(tmp_path):
     assert _bookmarks(out) == (["_Ref1"], ["7"])
 
 
+def test_repeated_bookmark_does_not_rescan_earlier_elements():
+    # Count element comparisons rather than assert on noisy wall-clock timings.
+    comparisons = 0
+
+    class Marker(etree.ElementBase):
+        def __eq__(self, other):
+            nonlocal comparisons
+            comparisons += 1
+            return self is other
+
+    parser = etree.XMLParser()
+    parser.set_element_class_lookup(etree.ElementDefaultClassLookup(element=Marker))
+    copies = 64
+    xml = '<w:body xmlns:w="%s">%s</w:body>' % (W_NS, (BM_START + BM_END) * copies)
+    body = etree.fromstring(xml.encode(), parser)
+    DocxTemplate.drop_duplicate_bookmarks(body)
+    assert [element.tag for element in body] == [qn("w:bookmarkStart"), qn("w:bookmarkEnd")]
+    assert comparisons <= 2 * copies
+
+
 def test_render_and_save_async(make_docx):
     import asyncio
     from concurrent.futures import ThreadPoolExecutor
