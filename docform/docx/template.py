@@ -14,7 +14,7 @@ from docx import Document
 from docx.opc.oxml import parse_xml
 from docx.opc.part import XmlPart
 import docx.oxml.ns
-from docx.opc.constants import RELATIONSHIP_TYPE as REL_TYPE
+from docx.opc.constants import CONTENT_TYPE as CT, RELATIONSHIP_TYPE as REL_TYPE
 from jinja2 import Environment, meta, nodes
 from jinja2.sandbox import SandboxedEnvironment
 from jinja2.exceptions import TemplateError
@@ -33,6 +33,14 @@ import zipfile
 
 if TYPE_CHECKING:
     from .subdoc import Subdoc
+
+
+_DOCX_PART_KINDS = {
+    CT.WML_DOCUMENT_MAIN: "body",
+    CT.WML_HEADER: "header",
+    CT.WML_FOOTER: "footer",
+    CT.WML_FOOTNOTES: "footnotes",
+}
 
 
 def _lookup_path(node):
@@ -549,6 +557,7 @@ class DocxTemplate(object):
 
     def render_xml_part(self, src_xml, part, context, jinja_env=None):
         src_xml = re.sub(r"<w:p([ >])", r"\n<w:p\1", src_xml)
+        template = None
         try:
             self.current_rendering_part = part
             if jinja_env is None:
@@ -556,6 +565,21 @@ class DocxTemplate(object):
             template = jinja_env.from_string(src_xml)
             dst_xml = template.render(context)
         except TemplateError as exc:
+            exc.docx_part = _DOCX_PART_KINDS.get(
+                getattr(part, "content_type", None), "unknown"
+            )
+            exc.docx_lineno = getattr(exc, "lineno", None) if template is None else None
+            filename = getattr(template, "filename", None)
+            if filename is not None:
+                # Use the first frame for this part, not the error line of an
+                # included template or a function called from it.
+                tb = exc.__traceback__
+                while tb is not None:
+                    if tb.tb_frame.f_code.co_filename == filename:
+                        exc.docx_lineno = tb.tb_lineno
+                        break
+                    tb = tb.tb_next
+
             if hasattr(exc, "lineno") and exc.lineno is not None:
                 line_number = max(exc.lineno - 4, 0)
                 exc.docx_context = map(
@@ -563,7 +587,7 @@ class DocxTemplate(object):
                     src_xml.splitlines()[line_number: (line_number + 7)],  # fmt: skip
                 )
 
-            raise exc
+            raise
         dst_xml = re.sub(r"\n<w:p([ >])", r"<w:p\1", dst_xml)
         dst_xml = (
             dst_xml.replace("{_{", "{{")

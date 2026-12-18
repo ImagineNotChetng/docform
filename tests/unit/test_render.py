@@ -76,6 +76,28 @@ def test_syntax_error_raises(make_docx):
         tpl.render({})
 
 
+def test_table_syntax_error_has_document_location(make_docx):
+    tpl = DocxTemplate(make_docx(["Introduction"], table=[["Name"], ["{% if %}"]]))
+    with pytest.raises(TemplateSyntaxError) as error:
+        tpl.render({})
+
+    assert error.value.docx_part == "body"
+    assert error.value.docx_lineno == error.value.lineno == 4
+    assert "{% if %}" in list(error.value.docx_context)
+
+
+def test_header_runtime_error_has_document_location(make_docx):
+    tpl = DocxTemplate(make_docx(["{{ body }}"], header="{{ missing }}"))
+    env = Environment(undefined=StrictUndefined)
+    with pytest.raises(UndefinedError) as error:
+        tpl.render({"body": "example"}, jinja_env=env)
+
+    assert error.value.docx_part == "header"
+    assert error.value.docx_lineno == 2
+    assert str(error.value) == "'missing' is undefined"
+    assert not hasattr(error.value, "docx_context")
+
+
 def test_paragraph_if_removes_tag_paragraphs(make_docx):
     path = make_docx(["{%p if paid %}", "PAID", "{%p else %}", "DUE", "{%p endif %}", "end"])
     tpl = DocxTemplate(path)
