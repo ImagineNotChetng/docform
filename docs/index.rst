@@ -365,6 +365,20 @@ Open the output in Word to see the numbering restart as
 .. literalinclude:: ../examples/multilevel_list/render.py
    :language: python
 
+Locate a template error
+-----------------------
+
+If Jinja raises a ``TemplateError`` while rendering the body, a header or
+footer, or footnotes, inspect ``exc.docx_part`` and ``exc.docx_lineno``.
+For example, a missing value with ``StrictUndefined`` can report ``header``
+and line 2. This is a line in the prepared template XML, not a page or line
+number in Word. It can be ``None`` if Jinja did not report a location for
+that part. The exception type and message are unchanged.
+
+For syntax errors, ``exc.docx_context`` still provides nearby template
+text when Jinja supplies a line number. Only log that snippet if the
+template text can be shared.
+
 .. _Escaping:
 
 Escaping
