@@ -43,6 +43,20 @@ def test_richtext_formatting(make_docx):
     assert str(runs[1].font.color.rgb) == "FF0000"
 
 
+@pytest.mark.parametrize("region", ["ascii", "hAnsi", "cs", "eastAsia", None])
+def test_richtext_regional_font_roundtrips(make_docx, region):
+    font = "Amiri"
+    rt = RichText("مرحبا", font=f"{region}:{font}" if region else font)
+    tpl = DocxTemplate(make_docx(["{{r rt }}"]))
+    tpl.render({"rt": rt})
+    runs = [r for r in saved(tpl).paragraphs[0].runs if r.text]
+    assert [r.text for r in runs] == ["مرحبا"]
+    expected = {"ascii", "hAnsi", "cs"}
+    if region:
+        expected.add(region)
+    assert runs[0]._r.rPr.rFonts.attrib == {qn(f"w:{slot}"): font for slot in expected}
+
+
 def test_richtext_escapes_text(make_docx):
     tpl = DocxTemplate(make_docx(["{{r rt }}"]))
     tpl.render({"rt": R("<a> & b")})
