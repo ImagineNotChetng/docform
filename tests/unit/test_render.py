@@ -757,6 +757,35 @@ def test_nested_table_does_not_change_outer_grid(tmp_path):
     assert after == before
 
 
+@pytest.mark.parametrize("explicit_widths", [True, False])
+def test_repeated_merged_cells_expand_table_grid(tmp_path, explicit_widths):
+    doc = Document()
+    table = doc.add_table(rows=2, cols=4)
+    for row, label in zip(table.rows, ("top", "bottom")):
+        cells = row.cells
+        cells[0].text = "{%tc for n in values %}"
+        cells[1].merge(cells[2]).text = label + " {{ n }}"
+        cells[3].text = "{%tc endfor %}"
+    widths, _ = _grid_and_cell_widths(table)
+    if not explicit_widths:
+        for col in table._tbl.tblGrid.gridCol_lst:
+            del col.attrib[qn("w:w")]
+    path = tmp_path / "merged-columns.docx"
+    doc.save(path)
+
+    tpl = DocxTemplate(path)
+    tpl.render({"values": ["A", "B", "C"]})
+    result = saved(tpl).tables[0]
+    assert len(result.columns) == 6
+    assert result.cell(1, 0).text == "bottom A"
+    if explicit_widths:
+        grid, cells = _grid_and_cell_widths(result)
+        assert sum(grid) == sum(widths)
+        assert all(row == [sum(grid[i:i + 2]) for i in (0, 2, 4)] for row in cells)
+    else:
+        assert all(col.width is None for col in result.columns)
+
+
 def test_added_columns_update_cell_widths(make_docx):
     table = [["first", "{%tc for c in cols %}", "{{ c }}", "{%tc endfor %}"]]
     path = make_docx(table=table)

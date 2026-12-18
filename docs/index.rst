@@ -208,6 +208,10 @@ You can span table cells horizontally in two ways, by using ``colspan`` tag (see
 
 `<var>` must contain an integer for the number of columns to span. See tests/test_files/dynamic_table.py for an example.
 
+A cell merged horizontally in the Word template keeps its column span when
+it is repeated with a ``{%tc for ... %}`` loop. The rendered grid uses the
+sum of those spans, not just the number of cells in the row.
+
 You can also span horizontally within a for loop (see tests/horizontal_merge.py)::
 
    {% hm %}
