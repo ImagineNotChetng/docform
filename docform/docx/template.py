@@ -952,21 +952,21 @@ class DocxTemplate(object):
             # and its cells must not change this table's column count.
             rows = t.findall(ns + "tr")
             resized = False
-            to_add = 0
-            # walk trough all rows and try to find if there is higher cell count
-            for r in rows:
-                cells = r.findall(ns + "tc")
-                if (len(columns) + to_add) < len(cells):
-                    to_add = len(cells) - len(columns)
-            # is necessary to add columns?
+            # A horizontally merged cell occupies more than one grid column.
+            # Use the same logical row width for expanding and shrinking.
+            cells_len_max = 0
+            for row in rows:
+                row_len = 0
+                for cell in row.iterfind(ns + "tc"):
+                    span = cell.find(ns + "tcPr/" + ns + "gridSpan")
+                    row_len += int(span.get(ns + "val")) if span is not None else 1
+                cells_len_max = max(cells_len_max, row_len)
+
+            to_add = cells_len_max - len(columns)
             if to_add > 0:
-                # at first, calculate width of table according to columns
-                # (we want to preserve it)
-                width = 0.0
-                new_average = None
-                for c in columns:
-                    if c.get(ns + "w") is not None:
-                        width += float(c.get(ns + "w"))
+                # Individual grid-column widths are optional in Word.
+                values = [c.get(ns + "w") for c in columns]
+                width = sum(map(float, values)) if None not in values else 0
                 # try to keep proportion of table
                 if width > 0:
                     old_average = width / len(columns)
@@ -985,38 +985,16 @@ class DocxTemplate(object):
                             tblGrid, ns + "gridCol", {ns + "w": str(int(new_average))}
                         )
                     resized = True
+                else:
+                    for _ in range(to_add):
+                        etree.SubElement(tblGrid, ns + "gridCol")
 
-            # Refetch columns after columns addition.
-            columns = tblGrid.findall(ns + "gridCol")
-            columns_len = len(columns)
-
-            cells_len_max = 0
-
-            def get_cell_len(total, cell):
-                tc_pr = cell.find(ns + "tcPr")
-                grid_span = None if tc_pr is None else tc_pr.find(ns + "gridSpan")
-
-                if grid_span is not None:
-                    return total + int(grid_span.get(ns + "val"))
-
-                return total + 1
-
-            # Calculate max of table cells to compare with `gridCol`.
-            for r in rows:
-                cells = r.findall(ns + "tc")
-                cells_len = functools.reduce(get_cell_len, cells, 0)
-                cells_len_max = max(cells_len_max, cells_len)
-
-            to_remove = columns_len - cells_len_max
-
-            # If after the loop, there're less columns, than
-            # originally was, remove extra `gridCol` declarations.
-            if to_remove > 0:
+            elif cells_len_max < len(columns):
                 # Have to keep track of the removed width to scale the
                 # table back to its original width.
                 removed_width = 0.0
 
-                for c in columns[-to_remove:]:
+                for c in columns[cells_len_max:]:
                     removed_width += float(c.get(ns + "w"))
 
                     tblGrid.remove(c)

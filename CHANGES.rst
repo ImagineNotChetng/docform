@@ -4,6 +4,8 @@ Unreleased
 - Regional fonts on ``RichText`` runs no longer produce duplicate Word font attributes
   for the ``ascii:``, ``hAnsi:``, and ``cs:`` prefixes.
 - Named pictures can be replaced and saved without rendering the template text.
+- Repeating a horizontally merged table cell now creates enough grid columns
+  for its full span.
 - Replacing media or embedded files now preserves existing files beside the output document.
 - Render the Keywords document property so Word fields retain filled values after refresh.
 - Rendering a loop that repeats a Word bookmark no longer rescans all preceding
