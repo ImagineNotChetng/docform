@@ -458,7 +458,9 @@ file as the one inserted manually in the docx template.
 The replacement occurs in headers, footers and the whole document's body.
 
 When saving to a path, Docform uses a private temporary directory beside the
-output file for media and embedded file replacements.
+output file for media and embedded file replacements. The final archive rewrite
+copies unchanged entries in chunks; this does not make the initial document load
+or the replacement data streaming.
 
 Replace embedded objects
 ------------------------

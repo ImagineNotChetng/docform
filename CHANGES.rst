@@ -8,6 +8,7 @@ Unreleased
   for its full span.
 - Replacing media or embedded files now preserves existing files beside the output document.
 - Render the Keywords document property so Word fields retain filled values after refresh.
+  The final archive rewrite also copies unchanged members in chunks to reduce peak memory.
 - Rendering a loop that repeats a Word bookmark no longer rescans all preceding
   bookmark markers for each copy.
 - Jinja template errors include the document part and its generated line when available.

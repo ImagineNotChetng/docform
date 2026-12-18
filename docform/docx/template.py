@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from os import PathLike
 from typing import TYPE_CHECKING, Any, Optional, IO, Union, Dict, Set
+from copy import copy
 import asyncio
 import functools
 import io
@@ -28,6 +29,7 @@ import re
 import warnings
 import binascii
 import os
+import shutil
 import tempfile
 import zipfile
 
@@ -1355,8 +1357,9 @@ class DocxTemplate(object):
     def _replace_zip_entries(self, source, destination):
         with zipfile.ZipFile(source) as zin:
             with zipfile.ZipFile(destination, "w") as zout:
-                for item in zin.infolist():
-                    buf = zin.read(item.filename)
+                for original in zin.infolist():
+                    # ZipFile updates offsets and sizes on the output ZipInfo.
+                    item = copy(original)
                     if item.filename in self.zipname_to_replace:
                         zout.writestr(item, self.zipname_to_replace[item.filename])
                     elif (
@@ -1370,7 +1373,8 @@ class DocxTemplate(object):
                     ):
                         zout.writestr(item, self.crc_to_new_embedded[item.CRC])
                     else:
-                        zout.writestr(item, buf)
+                        with zin.open(original.filename) as src, zout.open(item, "w") as dst:
+                            shutil.copyfileobj(src, dst, length=256 * 1024)
 
     def pre_processing(self):
 
