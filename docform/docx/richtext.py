@@ -8,9 +8,15 @@ except ImportError:
     # cgi.escape is deprecated in python 3.7
     from cgi import escape
 import re
+from numbers import Number
 
 # A w:t element with at least one character in it.
 _HAS_TEXT = re.compile(r"<w:t(?:\s[^>]*)?>[^<]")
+
+
+def _has_initial_text(text):
+    # Keep empty inputs empty, but don't discard a numeric value just because it is zero.
+    return bool(text) or (isinstance(text, Number) and not isinstance(text, bool))
 
 
 class RichText(object):
@@ -22,7 +28,7 @@ class RichText(object):
 
     def __init__(self, text=None, **text_prop):
         self.xml = ""
-        if text:
+        if _has_initial_text(text):
             self.add(text, **text_prop)
 
     def add(
@@ -150,7 +156,7 @@ class RichTextParagraph(object):
     def __init__(self, text=None, **text_prop):
         self.xml = ""
         # An empty RichText is falsy but still makes an (empty) paragraph.
-        if isinstance(text, RichText) or text:
+        if isinstance(text, RichText) or _has_initial_text(text):
             self.add(text, **text_prop)
 
     def add(
