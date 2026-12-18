@@ -7,6 +7,8 @@ Unreleased
 - Rendering a loop that repeats a Word bookmark no longer rescans all preceding
   bookmark markers for each copy.
 
+- Numeric zeros passed to ``RichText`` and ``RichTextParagraph`` no longer disappear.
+
 1.1.0 (2026-12-05)
 ------------------
 

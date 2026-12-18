@@ -1,4 +1,5 @@
 import io
+from decimal import Decimal
 from pathlib import Path
 import re
 import struct
@@ -164,6 +165,27 @@ def test_filters_can_return_richtext_and_inline_image(make_docx, autoescape):
     assert run.bold
     assert str(run.font.color.rgb) == "FF0000"
     assert len(doc.inline_shapes) == 1
+
+
+@pytest.mark.parametrize("value", [0, 0.0, Decimal("0.00")])
+def test_initial_richtext_keeps_falsy_numeric_values(make_docx, value):
+    appended = RichText()
+    appended.add(value, bold=True)
+    tpl = DocxTemplate(make_docx(["{{r initial }}", "{{r appended }}", "{{p para }}"]))
+    tpl.render({
+        "initial": RichText(value, bold=True),
+        "appended": appended,
+        "para": RichTextParagraph(value),
+    })
+    doc = saved(tpl)
+    assert body_text(doc) == [str(value)] * 3
+    assert next(run for run in doc.paragraphs[0].runs if run.text).bold
+
+
+@pytest.mark.parametrize("empty", [None, False, "", b"", [], {}])
+def test_empty_constructor_inputs_still_omit_xml(empty):
+    assert RichText(empty).xml == ""
+    assert RichTextParagraph(empty).xml == ""
 
 
 def test_rp_alias():

@@ -596,6 +596,9 @@ and in the template::
     {{r title|to_rich_text(color='FF0000', bold=True) }}
     {{ logo|image_from_base64(40) }}
 
+A numeric value is shown as text, including zero: for example, ``Decimal("0.00")``
+stays ``0.00`` when passed to ``RichText`` or ``RichTextParagraph``.
+
 A filter that returns a ``RichText`` still needs the ``{{r }}`` tag. ``InlineImage`` needs the template object,
 so build the filter after creating the ``DocxTemplate``.
 
