@@ -568,3 +568,25 @@ def test_nested_subdoc_keeps_a_style_numbered_list_together(tmp_path):
         ids = _list_num_ids(Document(str(previous)))
         # one list, so one numbering instance for all of its items
         assert len(ids) == 3 and len(set(ids)) == 1, (level, ids)
+
+
+def test_replace_media_preserves_neighboring_file(tmp_path):
+    source = tmp_path / "source.png"
+    source.write_bytes(PNG)
+    replacement = tmp_path / "replacement.png"
+    replacement.write_bytes(_png(8, 8))
+    doc = Document()
+    doc.add_picture(str(source))
+    template = tmp_path / "template.docx"
+    doc.save(template)
+
+    out = tmp_path / "result.docx"
+    neighbor = tmp_path / "result.docx_docform_before_replace_medias"
+    neighbor.write_bytes(b"keep me")
+    tpl = DocxTemplate(template)
+    tpl.replace_media(str(source), str(replacement))
+    tpl.save(out)
+
+    assert neighbor.read_bytes() == b"keep me"
+    with zipfile.ZipFile(out) as archive:
+        assert archive.read("word/media/image1.png") == replacement.read_bytes()

@@ -436,6 +436,9 @@ WARNING : unlike replace_pic() method, dummy_header_pic.jpg MUST exist in the te
 file as the one inserted manually in the docx template.
 The replacement occurs in headers, footers and the whole document's body.
 
+When saving to a path, Docform uses a private temporary directory beside the
+output file for media and embedded file replacements.
+
 Replace embedded objects
 ------------------------
 
