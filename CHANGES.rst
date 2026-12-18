@@ -2,6 +2,8 @@ Unreleased
 ----------
 
 - Replacing media or embedded files now preserves existing files beside the output document.
+- Rendering a loop that repeats a Word bookmark no longer rescans all preceding
+  bookmark markers for each copy.
 
 1.1.0 (2026-12-05)
 ------------------
