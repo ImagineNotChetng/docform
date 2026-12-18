@@ -324,9 +324,13 @@ RichText
 When you use ``{{ <var> }}`` tag in your template, it will be replaced by the string contained within `var` variable.
 BUT it will keep the current style.
 If you want to add dynamically changeable style, you have to use both : the ``{{r <var> }}`` tag AND a ``RichText`` object within `var` variable.
-You can change color, bold, italic, size, font and so on, but the best way is to use Microsoft Word to define your own *character* style
-( Home tab -> modify style -> manage style button -> New style, select ‘Character style’ in the form ), see example in `tests/richtext.py`
-Instead of using ``RichText()``, one can use its shortcut : ``R()``
+You can set properties such as color, bold, italic, size and font, or define a reusable character style in Word.
+The ``style=`` argument to ``RichText()`` and ``RichText.add()`` takes the ID of a *character* style in the template,
+not a paragraph style ID. For example, use ``RichText('Important', style='Emphasis')`` with ``{{r message }}``.
+For a linked style, use the ID of its character counterpart, not its paragraph ID.
+Docform does not look up the style or raise an error for a style of the wrong type.
+Use ``RichTextParagraph.add(..., parastyle=...)`` instead to set a paragraph style.
+See ``tests/richtext.py`` for a custom character style. ``R()`` is shorthand for ``RichText()``.
 
 The ``RichText()`` or ``R()`` offers newline, new paragraph, and page break features : just use ``\n``, ``\a``, ``\t`` or ``\f`` in the
 text, they will be converted accordingly.
@@ -376,9 +380,13 @@ Put ``rt`` in your context, then use ``{{r rt}}`` in your template
 RichTextParagraph
 -----------------
 
-If you want to change paragraph properties, you can use ``RichTextParagraph()`` or ``RP()`` object.
-It must be added to the template by using ``{{p <var> }}``.
-Have a look to the example here ``tests/richtextparagraph.py``.
+Use ``RichTextParagraph()`` (or ``RP()``) when you want to set a paragraph style. Pass the ID of a
+paragraph style defined in the template as ``parastyle=``. Put ``{{p title }}`` alone in its own
+template paragraph and pass the following object in the render context::
+
+   title = RichTextParagraph("Report", parastyle="Heading1")
+
+See ``tests/richtextparagraph.py`` for more examples.
 
 
 Inline image
