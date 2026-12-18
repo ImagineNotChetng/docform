@@ -220,6 +220,93 @@ You can also merge cells vertically within a for loop (see tests/vertical_merge.
 
    {% vm %}
 
+Nested row loops with vertical merges
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A ``{%tr ... %}`` tag removes its entire row, not just the cell containing
+the tag. Put each opening and closing tag in a row of its own. Don't merge
+cells across those rows in the template: the label in the first cell of a
+merged region can disappear with the row containing it.
+
+``{% vm %}`` starts a vertical merge at the first iteration of the
+innermost loop. If a label needs to span iterations of an outer loop, leave
+its column blank in the template and merge it after rendering.
+
+For example, create an unmerged three-column table in ``template.docx``,
+with one row per entry below. Leave cells with no text empty.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Category
+     - Item
+     - Colour
+   * - ``{%tr for group in groups %}``
+     -
+     -
+   * - ``{%tr for item in group['items'] %}``
+     -
+     -
+   * - ``{%tr for colour in item['colours'] %}``
+     -
+     -
+   * -
+     - ``{{ item['name'] }}{% vm %}``
+     - ``{{ colour }}``
+   * - ``{%tr endfor %}``
+     -
+     -
+   * - ``{%tr endfor %}``
+     -
+     -
+   * - ``{%tr endfor %}``
+     -
+     -
+
+Render first, then use python-docx to merge the blank category cells::
+
+   from io import BytesIO
+
+   from docx import Document
+   from docform import DocxTemplate
+
+   groups = [
+       {"name": "Fruit", "items": [
+           {"name": "Apple", "colours": ["green", "red"]},
+           {"name": "Banana", "colours": ["yellow"]},
+       ]},
+       {"name": "Vegetable", "items": [
+           {"name": "Carrot", "colours": ["orange"]},
+       ]},
+   ]
+
+   template = DocxTemplate("template.docx")
+   template.render({"groups": groups}, autoescape=True)
+   rendered = BytesIO()
+   template.save(rendered)
+   rendered.seek(0)
+   document = Document(rendered)
+
+   # This example has one table, with one header row and one row per colour.
+   table = document.tables[0]
+   row = 1
+   for group in groups:
+       count = sum(len(item["colours"]) for item in group["items"])
+       if count == 0:
+           continue
+       cell = table.cell(row, 0)
+       if count > 1:
+           cell = cell.merge(table.cell(row + count - 1, 0))
+       cell.paragraphs[0].add_run(group["name"])
+       row += count
+
+   document.save("grouped.docx")
+
+The Fruit cell spans all three fruit rows; the Apple cell spans its two
+colour rows. A category with no rendered rows is skipped. If you add a header
+row or filter the colours in the template, adjust the starting row or count
+to match the rendered table.
+
 Cell color
 ~~~~~~~~~~
 
