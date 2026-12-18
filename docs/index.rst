@@ -392,6 +392,7 @@ in your python code::
 in your docx template just use ``{{ mylisting }}``
 
 With ``Listing()``, you will keep the current character styling (except after a ``\a`` as you start a new paragraph).
+Document parts without listing controls skip this conversion; no option is needed.
 
 Replace docx pictures
 ---------------------
