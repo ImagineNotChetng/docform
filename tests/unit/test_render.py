@@ -334,6 +334,29 @@ def test_header_footer_and_properties(make_docx):
     assert doc.core_properties.title == "Report 42"
 
 
+def test_header_docproperty_matches_its_stored_value(tmp_path):
+    doc = Document()
+    doc.core_properties.keywords = "{{ dob }}"
+    field = OxmlElement("w:fldSimple")
+    field.set(qn("w:instr"), " DOCPROPERTY Keywords ")
+    run = OxmlElement("w:r")
+    text = OxmlElement("w:t")
+    text.text = "{{ dob }}"
+    run.append(text)
+    field.append(run)
+    doc.sections[0].header.paragraphs[0]._p.append(field)
+    path = tmp_path / "property-field.docx"
+    doc.save(path)
+
+    tpl = DocxTemplate(path)
+    tpl.render({"dob": "01/01/2011"})
+    out = saved(tpl)
+    field = out.sections[0].header._element.xpath(".//w:fldSimple")[0]
+    assert field.get(qn("w:instr")) == " DOCPROPERTY Keywords "
+    assert field.find(".//" + qn("w:t")).text == "01/01/2011"
+    assert out.core_properties.keywords == "01/01/2011"
+
+
 UNSAFE_EXPR = "{{ cycler.__init__.__globals__.os.name }}"
 
 

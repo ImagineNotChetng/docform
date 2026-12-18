@@ -483,6 +483,15 @@ The zipname starts with "word/embeddings/". Note that the file to be replaced is
 This works for embedded MSWord file like Excel or PowerPoint file, but won't work for others like PDF, Python or even Text files :
 For these ones, MSWord generate an oleObjectNNN.bin file which is no use to be replaced as it is encoded.
 
+Keywords in Word fields
+-----------------------
+
+When Word or LibreOffice refreshes a ``DOCPROPERTY Keywords`` field,
+it reads the document's built-in Keywords property rather than the
+field's cached text. Put the placeholder (for example, ``{{ dob }}``)
+in the template's Keywords property so the field still shows the
+filled value after printing or exporting to PDF.
+
 Get Defined Variables
 ---------------------
 

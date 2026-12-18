@@ -609,7 +609,7 @@ class DocxTemplate(object):
             "comments",
             # 'content_status',
             "identifier",
-            # 'keywords',
+            "keywords",
             "language",
             # 'last_modified_by',
             "subject",
