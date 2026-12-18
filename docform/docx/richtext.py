@@ -68,7 +68,8 @@ class RichText(object):
             regional_font = ""
             if ":" in font:
                 region, font = font.split(":", 1)
-                regional_font = ' w:{region}="{font}"'.format(font=font, region=region)
+                if region not in ("ascii", "hAnsi", "cs"):
+                    regional_font = ' w:{region}="{font}"'.format(font=font, region=region)
             prop += '<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}"{regional_font}/>'.format(
                 font=font, regional_font=regional_font
             )

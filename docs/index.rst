@@ -242,7 +242,7 @@ text, they will be converted accordingly.
 
 There is a specific case for font: if your font is not displayed correctly, it may be because it is defined
 only for a region. To know your region, it requires a little work by analyzing the document.xml inside the docx template (this is a zip file).
-To specify a region, you have to prefix your font name this that region and a column::
+Use a region name (``ascii``, ``hAnsi``, ``cs``, or ``eastAsia``), a colon, and the font name::
 
    ch = RichText('测试TEST', font='eastAsia:微软雅黑')
 
