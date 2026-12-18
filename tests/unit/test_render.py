@@ -736,6 +736,22 @@ def test_line_endings_become_line_breaks(make_docx, value):
     assert p.text == "a\nb"
 
 
+def test_plain_listing_xml_is_reused(make_docx):
+    tpl = DocxTemplate(make_docx(["Plain text"]))
+    xml = "<w:p><w:r><w:t>Plain text</w:t></w:r></w:p>"
+    assert tpl.resolve_listing(xml) is xml
+
+
+def test_listing_controls_created_by_a_filter(make_docx):
+    env = Environment()
+    env.filters["report"] = lambda v: v + "\tunit\nline\rnext\aparagraph\fpage"
+    tpl = DocxTemplate(make_docx(["{{ v|report }}"]))
+    tpl.render({"v": "item"}, jinja_env=env)
+    out = saved(tpl)
+    assert body_text(out) == ["item\tunit\nline\nnext", "paragraph", "", "page"]
+    assert out._element.xpath(".//w:br[@w:type='page']")
+
+
 def test_richtext_carriage_return_becomes_line_break(make_docx):
     from docform import RichText
 

@@ -9,6 +9,7 @@ Unreleased
   bookmark markers for each copy.
 
 - Numeric zeros passed to ``RichText`` and ``RichTextParagraph`` no longer disappear.
+- Rendering plain text without listing controls no longer rebuilds each paragraph and run.
 
 1.1.0 (2026-12-05)
 ------------------

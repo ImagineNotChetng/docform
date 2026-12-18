@@ -663,6 +663,8 @@ class DocxTemplate(object):
                     )
 
     def resolve_listing(self, xml):
+        if not any(char in xml for char in "\t\n\r\a\f"):
+            return xml
 
         def resolve_text(run_properties, paragraph_properties, m):
             # A value with Windows (\r\n) or old Mac (\r) line endings gets the
