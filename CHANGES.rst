@@ -3,6 +3,7 @@ Unreleased
 
 - Regional fonts on ``RichText`` runs no longer produce duplicate Word font attributes
   for the ``ascii:``, ``hAnsi:``, and ``cs:`` prefixes.
+- Named pictures can be replaced and saved without rendering the template text.
 - Replacing media or embedded files now preserves existing files beside the output document.
 - Rendering a loop that repeats a Word bookmark no longer rescans all preceding
   bookmark markers for each copy.

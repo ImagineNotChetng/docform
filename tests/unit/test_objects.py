@@ -459,6 +459,26 @@ def _two_copies_of_one_image(tmp_path):
     return path
 
 
+def test_replace_pic_without_rendering_preserves_template_text(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Hello {{ name }}")
+    source_pic = tmp_path / "logo.png"
+    source_pic.write_bytes(PNG)
+    doc.add_picture(str(source_pic))
+    template = tmp_path / "template.docx"
+    doc.save(template)
+
+    tpl = DocxTemplate(template)
+    replacement = _png(6, 6)
+    tpl.replace_pic("logo.png", io.BytesIO(replacement))
+    out = tmp_path / "out.docx"
+    tpl.save(out)
+
+    pics, _ = _pictures(out)
+    assert pics == {"logo.png": replacement}
+    assert Document(out).paragraphs[0].text == "Hello {{ name }}"
+
+
 def test_replace_pic_leaves_identical_images_alone(tmp_path):
     other = _png(6, 6)
     tpl = DocxTemplate(str(_two_copies_of_one_image(tmp_path)))
