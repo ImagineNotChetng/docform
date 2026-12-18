@@ -415,6 +415,8 @@ With only one of them, the other is scaled to keep the replaced picture's aspect
 
 
 The replacement occurs in headers, footers and the whole document's body.
+If you only need to replace pictures, call ``replace_pic()`` and ``save()``
+without ``render()``; any template tags in the text stay unchanged.
 
 
 Replace docx medias

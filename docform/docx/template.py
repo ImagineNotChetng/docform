@@ -115,6 +115,7 @@ class DocxTemplate(object):
     def __init__(self, template_file: Union[IO[bytes], str, PathLike]) -> None:
         self.template_file = template_file
         self.reset_replacements()
+        self.pic_map = {}
         self.docx = None
         self.is_rendered = False
         self.is_saved = False
